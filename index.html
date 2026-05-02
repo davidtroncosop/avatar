@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avatar 3D - TalkingHead</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+        }
+        h1 { margin: 15px 0; font-weight: 300; }
+        #avatar {
+            width: 100%;
+            max-width: 800px;
+            aspect-ratio: 16/9;
+            background: #2a2a4e;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        .controls { margin: 20px 0; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+        .control-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+        button {
+            padding: 10px 20px;
+            font-size: 14px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(102,126,234,0.4); }
+        .btn-secondary { background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2); }
+        .btn-secondary:hover { background: rgba(255,255,255,0.2); }
+        .btn-active { background: linear-gradient(135deg, #f093fb, #f5576c) !important; }
+        .btn-gesture { background: rgba(100,200,255,0.2); color: #aaddff; }
+        .btn-gesture:hover { background: rgba(100,200,255,0.3); }
+        #status { color: #888; margin: 15px 0; font-size: 14px; }
+        .section-title { color: #888; font-size: 12px; margin: 15px 0 5px; text-transform: uppercase; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+    <h1>🎭 Avatar 3D con TalkingHead</h1>
+
+    <div id="avatar"></div>
+
+    <p class="section-title">Hablar</p>
+    <div class="control-group">
+        <input type="text" id="text-input" placeholder="Escribe algo para que diga..." style="padding: 14px 24px; font-size: 18px; border-radius: 25px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: white; width: 400px; outline: none;" onkeypress="if(event.key==='Enter') speakText()">
+        <button class="btn-primary" onclick="speakText()" style="padding: 14px 28px; font-size: 16px;">🔊 Hablar</button>
+    </div>
+    <div class="control-group">
+        <label style="font-size: 12px; color: #888;">Voz:</label>
+        <select id="voice-select" style="padding: 8px; border-radius: 10px; background: rgba(255,255,255,0.1); color: white; border: none;">
+            <option value="">Cargando voces...</option>
+        </select>
+    </div>
+
+    <div class="controls">
+        <button class="btn-primary" onclick="resetView()">📷 Reset Vista</button>
+    </div>
+
+    <p class="section-title">Estados de Ánimo</p>
+    <div class="control-group">
+        <button class="btn-secondary" onclick="setMood('neutral')">😐 Neutral</button>
+        <button class="btn-secondary" onclick="setMood('happy')">😊 Feliz</button>
+        <button class="btn-secondary" onclick="setMood('sad')">😢 Triste</button>
+        <button class="btn-secondary" onclick="setMood('angry')">😠 Enojado</button>
+        <button class="btn-secondary" onclick="setMood('fear')">😨 Asustado</button>
+        <button class="btn-secondary" onclick="setMood('disgust')">🤢 Disgustado</button>
+    </div>
+
+    <p class="section-title">Gestos</p>
+    <div class="control-group">
+        <button class="btn-gesture" onclick="playGesture('handup')">🙋 Hand Up</button>
+        <button class="btn-gesture" onclick="playGesture('thumbup')">👍 Thumb Up</button>
+        <button class="btn-gesture" onclick="playGesture('thumbsdown')">👎 Thumb Down</button>
+        <button class="btn-gesture" onclick="playGesture('index')">☝️ Index</button>
+        <button class="btn-gesture" onclick="playGesture('ok')">👌 OK</button>
+        <button class="btn-gesture" onclick="playGesture('shrug')">🤷 Shrug</button>
+    </div>
+
+    <p class="section-title">Modelos</p>
+    <div class="control-group">
+        <button class="btn-secondary model-btn btn-active" onclick="loadModel('./Modelo/brunette.glb')">🟢 Brunette (RPM)</button>
+        <button class="btn-secondary model-btn" onclick="loadModel('./Modelo/mpfb.glb')">🟡 MPFB (CC0)</button>
+        <button class="btn-secondary model-btn" onclick="loadModel('./Modelo/avaturn.glb')">🔵 Avaturn</button>
+        <button class="btn-secondary model-btn" onclick="loadModel('./Modelo/avatarsdk.glb')">🟣 AvatarSDK</button>
+        <button class="btn-secondary model-btn" onclick="loadModel('./Modelo/vroid.glb')">🩷 VRoid</button>
+    </div>
+
+    <p class="section-title">Hablar</p>
+    <div class="control-group">
+        <input type="text" id="text-input" placeholder="Escribe algo para que diga..." style="padding: 12px 20px; font-size: 16px; border-radius: 25px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: white; width: 300px; outline: none;" onkeypress="if(event.key==='Enter') speakText()">
+        <button class="btn-primary" onclick="speakText()">🔊 Hablar</button>
+    </div>
+    <div class="control-group">
+        <label style="font-size: 12px; color: #888;">Seleccionar voz:</label>
+        <select id="voice-select" style="padding: 8px; border-radius: 10px; background: rgba(255,255,255,0.1); color: white; border: none;">
+            <option value="">Cargando voces...</option>
+        </select>
+    </div>
+
+    <p id="status">Cargando avatar...</p>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js/+esm",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+            "talkinghead": "https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.7/modules/talkinghead.mjs"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { TalkingHead } from "talkinghead";
+
+        let head = null;
+        let voices = [];
+        let selectedVoice = null;
+
+        // Phoneme to viseme mapping for mouth shapes
+        const phonemeToViseme = {
+            'a': 0.8, 'e': 0.6, 'i': 0.4, 'o': 0.7, 'u': 0.5,
+            'b': 0.1, 'p': 0.1, 'm': 0.1, 'f': 0.2, 'v': 0.2,
+            't': 0.3, 'd': 0.3, 'n': 0.3, 'l': 0.4, 's': 0.5, 'z': 0.5,
+            'r': 0.4, 'k': 0.3, 'g': 0.3, 'j': 0.5, 'h': 0.1,
+            'w': 0.5, 'y': 0.4, 'th': 0.5, 'ch': 0.4, 'sh': 0.5, 'ng': 0.3
+        };
+
+        // Animation state
+        let mouthAnimationInterval = null;
+        let currentPhonemes = [];
+        let phonemeIndex = 0;
+
+        window.speakText = function() {
+            const text = document.getElementById('text-input').value.trim();
+            if (!text) {
+                document.getElementById('status').textContent = '⚠️ Escribe algo en el campo de texto';
+                return;
+            }
+            if (!head) {
+                document.getElementById('status').textContent = '❌ Avatar no cargado';
+                return;
+            }
+
+            // Stop previous speech
+            speechSynthesis.cancel();
+            if (mouthAnimationInterval) clearInterval(mouthAnimationInterval);
+
+            document.getElementById('status').textContent = `🔊 Hablando: "${text}"`;
+
+            // Generate phoneme sequence from text
+            currentPhonemes = text.toLowerCase().replace(/[^a-z\s]/g, '').split('').filter(c => c !== ' ');
+            phonemeIndex = 0;
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            const select = document.getElementById('voice-select');
+            if (voices[select.value]) {
+                utterance.voice = voices[select.value];
+            }
+            utterance.rate = 0.9;
+            utterance.pitch = 1;
+
+            utterance.onstart = () => {
+                if (head) {
+                    head.setMood('happy');
+                    head.playGesture('shrug', 4);
+
+                    // Animate mouth based on phonemes (hybrid approach)
+                    mouthAnimationInterval = setInterval(() => {
+                        if (head && currentPhonemes.length > 0) {
+                            const char = currentPhonemes[phonemeIndex % currentPhonemes.length];
+                            let openAmount = 0.1;
+
+                            // Vowels = more open, consonants = less open
+                            if ('aeiou'.includes(char)) {
+                                openAmount = 0.5 + Math.random() * 0.3;
+                            } else if (char === ' ') {
+                                openAmount = 0.05; // closed between words
+                            } else {
+                                openAmount = 0.2 + Math.random() * 0.2;
+                            }
+
+                            if (head.mtAvatar && head.mtAvatar["jawOpen"]) {
+                                Object.assign(head.mtAvatar["jawOpen"], { realtime: openAmount, needsUpdate: true });
+                            }
+                            if (head.mtAvatar && head.mtAvatar["mouthOpen"]) {
+                                Object.assign(head.mtAvatar["mouthOpen"], { realtime: openAmount * 0.8, needsUpdate: true });
+                            }
+
+                            phonemeIndex++;
+                        }
+                    }, 120); // speed of mouth movement
+                }
+            };
+
+            utterance.onend = () => {
+                if (head) {
+                    head.setMood('neutral');
+                    head.stopGesture();
+                    // Reset mouth
+                    if (head.mtAvatar && head.mtAvatar["jawOpen"]) {
+                        Object.assign(head.mtAvatar["jawOpen"], { realtime: 0, needsUpdate: true });
+                    }
+                    if (head.mtAvatar && head.mtAvatar["mouthOpen"]) {
+                        Object.assign(head.mtAvatar["mouthOpen"], { realtime: 0, needsUpdate: true });
+                    }
+                }
+                if (mouthAnimationInterval) {
+                    clearInterval(mouthAnimationInterval);
+                    mouthAnimationInterval = null;
+                }
+                document.getElementById('status').textContent = '✅ Listo';
+            };
+
+            speechSynthesis.speak(utterance);
+        };
+
+        window.setMood = (mood) => {
+            if (head) {
+                head.setMood(mood);
+                document.getElementById('status').textContent = `🎭 Ánimo: ${mood}`;
+            }
+        };
+
+        window.playGesture = (name) => {
+            if (head) {
+                head.playGesture(name, 2);
+                document.getElementById('status').textContent = `🤟 Gesto: ${name}`;
+            }
+        };
+
+        window.resetView = () => {
+            if (head) {
+                head.setView('mid', { transition: 0.5 });
+                document.getElementById('status').textContent = '📷 Vista media';
+            }
+        };
+
+        window.loadModel = async (url) => {
+            if (head) {
+                head.stop();
+                const modelName = url.split('/').pop();
+                document.getElementById('status').textContent = `📦 Cargando ${modelName}...`;
+
+                // Update active button
+                document.querySelectorAll('.model-btn').forEach(btn => btn.classList.remove('btn-active'));
+                event.target?.classList.add('btn-active');
+
+                try {
+                    await head.showAvatar({
+                        url: url,
+                        body: 'F',
+                        avatarMood: 'neutral',
+                        lipsyncLang: 'en'
+                    });
+                    head.start();
+                    document.getElementById('status').textContent = `✅ ${modelName} cargado`;
+                } catch (e) {
+                    console.error('Error loading avatar:', e);
+                    document.getElementById('status').textContent = `❌ Error: ${e.message}`;
+                }
+            }
+        };
+
+        function loadVoices() {
+            voices = speechSynthesis.getVoices();
+            const select = document.getElementById('voice-select');
+            select.innerHTML = '';
+            voices.forEach((voice, i) => {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                select.appendChild(option);
+            });
+            selectedVoice = voices[0];
+            select.value = 0;
+        }
+
+        // Load voices (Chrome needs this event)
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+        loadVoices();
+
+        async function initTalkingHead() {
+            const container = document.getElementById('avatar');
+
+            head = new TalkingHead(container, {
+                ttsEndpoint: null,
+                lipsyncModules: ["en"],
+                mixerGainSpeech: 2
+            });
+
+            // Load initial avatar
+            document.getElementById('status').textContent = '📦 Cargando brunette.glb...';
+            try {
+                await head.showAvatar({
+                    url: './Modelo/brunette.glb',
+                    body: 'F',
+                    avatarMood: 'neutral',
+                    lipsyncLang: 'en'
+                });
+                head.start();
+                document.getElementById('status').textContent = '✅ Brunette cargado. Usa los botones para probar.';
+            } catch (e) {
+                console.error('Error loading avatar:', e);
+                document.getElementById('status').textContent = `❌ Error: ${e.message}`;
+            }
+        }
+
+        initTalkingHead();
+    </script>
+</body>
+</html>
